@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">Don\'t Trust The Game</string>
+    <string name="game_title_line1">DON\'T TRUST</string>
+    <string name="game_title_line2">THE GAME</string>
+    <string name="tagline">Every jump is a trap. Every exit is a lie.</string>
+    <string name="action_start">START GAME</string>
+    <string name="action_continue">CONTINUE</string>
+    <string name="action_worlds">WORLDS</string>
+    <string name="action_troll_log">TROLL LOG</string>
+    <string name="action_settings">SETTINGS</string>
+    <string name="action_credits">CREDITS</string>
+    <string name="action_retry">RETRY</string>
+    <string name="action_next_level">NEXT LEVEL</string>
+    <string name="action_resume">RESUME</string>
+    <string name="action_restart">RESTART</string>
+    <string name="action_menu">MAIN MENU</string>
+    <string name="action_back">Back</string>
+    <string name="action_pause">Pause</string>
+    <string name="desc_left">Move left</string>
+    <string name="desc_right">Move right</string>
+    <string name="desc_jump">Jump</string>
+    <string name="desc_menu_bg">Dark floating platforms and glowing mysterious doorways</string>
+    <string name="desc_victory_banner">Golden crown above an open glowing doorway with confetti</string>
+</resources>
