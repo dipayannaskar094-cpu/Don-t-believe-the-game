@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,13 +13,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 data class GameUiState(
   val screen: AppScreen = AppScreen.MENU,
   val selectedWorldId: Int = 1,
   val currentLevelNumber: Int = 1,
   val phase: GamePhase = GamePhase.PLAYING,
-  val frameTick: Int = 0,
   val currentDeathMessage: TrollMessage? = null,
   val currentDeathCause: String = "",
   val levelRunDeaths: Int = 0,
@@ -36,12 +37,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private val _uiState = MutableStateFlow(GameUiState())
   val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
 
+  // Decoupled 60fps render tick — read ONLY inside Canvas draw phase to guarantee zero UI recompositions!
+  val renderTick = mutableIntStateOf(0)
+
   val engine = GameEngine(::handleGameEvent)
 
   private var leftHeld = false
   private var rightHeld = false
   private var jumpHeld = false
   private var jumpJustPressed = false
+  private var lastReportedBossProgress = -1f
+  private var lastReportedInverted = false
 
   init {
     val loaded = saveRepo.load()
@@ -60,6 +66,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       loaded.adaptiveProfile,
       loaded.settings.adaptiveTrollEnabled,
     )
+    renderTick.intValue = engine.frameTick
   }
 
   override fun onCleared() {
@@ -70,6 +77,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   fun navigateTo(screen: AppScreen) {
     soundEngine.playClick()
     clearInput()
+    flushAdaptiveDelta()
     _uiState.update { it.copy(screen = screen, showResetConfirm = false) }
   }
 
@@ -85,17 +93,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val save = _uiState.value.saveData
     val levelDef = LevelRegistry.getLevel(safeLevel)
     engine.loadLevel(levelDef, save.adaptiveProfile, save.settings.adaptiveTrollEnabled, keepCheckpoint = keepCheckpoint)
+    lastReportedBossProgress = 0f
+    lastReportedInverted = false
 
     val updatedSave = save.copy(lastPlayedLevel = safeLevel)
     saveRepo.save(updatedSave)
 
+    renderTick.intValue = engine.frameTick
     _uiState.update {
       it.copy(
         screen = AppScreen.GAMEPLAY,
         currentLevelNumber = safeLevel,
         selectedWorldId = levelDef.worldId,
         phase = GamePhase.PLAYING,
-        frameTick = engine.frameTick,
         currentDeathMessage = if (keepCheckpoint) it.currentDeathMessage else null,
         levelRunDeaths = if (keepCheckpoint) it.levelRunDeaths else 0,
         bossProgress = 0f,
@@ -125,6 +135,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   fun togglePause() {
     soundEngine.playClick()
     clearInput()
+    flushAdaptiveDelta()
     _uiState.update {
       val nextPhase = when (it.phase) {
         GamePhase.PLAYING -> GamePhase.PAUSED
@@ -169,16 +180,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     engine.step(dt, input)
 
-    if (engine.frameTick % 15 == 0) {
+    // Only notify Canvas draw phase — zero Compose layout/recomposition overhead!
+    renderTick.intValue = engine.frameTick
+
+    // Flush adaptive stats sparsely (~every 1.5s) instead of every frame
+    if (engine.frameTick % 90 == 0) {
       flushAdaptiveDelta()
     }
 
-    _uiState.update {
-      it.copy(
-        frameTick = engine.frameTick,
-        bossProgress = engine.bossProgress,
-        controlsInverted = engine.controlsCurrentlyInverted,
-      )
+    // Only emit StateFlow when HUD values actually change meaningfully
+    val bossChanged = abs(engine.bossProgress - lastReportedBossProgress) >= 0.015f
+    val invertChanged = engine.controlsCurrentlyInverted != lastReportedInverted
+    if (bossChanged || invertChanged) {
+      lastReportedBossProgress = engine.bossProgress
+      lastReportedInverted = engine.controlsCurrentlyInverted
+      _uiState.update {
+        it.copy(
+          bossProgress = engine.bossProgress,
+          controlsInverted = engine.controlsCurrentlyInverted,
+        )
+      }
     }
   }
 

@@ -109,8 +109,9 @@ fun GameplayScreen(
   val level = viewModel.engine.level
   val focusRequester = remember { FocusRequester() }
 
-  LaunchedEffect(Unit) {
+  LaunchedEffect(uiState.phase) {
     focusRequester.requestFocus()
+    if (uiState.phase != GamePhase.PLAYING && uiState.phase != GamePhase.DEAD) return@LaunchedEffect
     var lastNanos = 0L
     while (true) {
       withFrameNanos { nanos ->
@@ -180,7 +181,7 @@ fun GameplayScreen(
       Box(modifier = Modifier.fillMaxSize()) {
         GameCanvas(
           engine = viewModel.engine,
-          frameTick = uiState.frameTick,
+          frameTickProvider = { viewModel.renderTick.intValue },
           modifier = Modifier.fillMaxSize(),
         )
         GameplayHudBar(
@@ -234,7 +235,7 @@ fun GameplayScreen(
         ) {
           GameCanvas(
             engine = viewModel.engine,
-            frameTick = uiState.frameTick,
+            frameTickProvider = { viewModel.renderTick.intValue },
             modifier = Modifier.fillMaxSize(),
           )
         }

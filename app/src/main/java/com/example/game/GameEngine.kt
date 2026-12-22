@@ -4,10 +4,10 @@ import androidx.compose.ui.graphics.Color
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 class GameEngine(private val onEvent: (GameEvent) -> Unit) {
@@ -425,13 +425,15 @@ class GameEngine(private val onEvent: (GameEvent) -> Unit) {
       val d = p.def
       // Proximity triggers for fake ground / disappearing / geometry shifts
       if (!p.triggered && d.triggerX != null) {
-        val ty = d.triggerY ?: (d.y + d.h / 2f)
-        if (hypot(px - d.triggerX, py - ty) < d.triggerRadius) {
+        val ty = d.triggerY ?: (d.y + d.h * 0.5f)
+        val dx = px - d.triggerX
+        val dy = py - ty
+        if (dx * dx + dy * dy < d.triggerRadius * d.triggerRadius) {
           p.triggered = true
           p.timer = 0f
           onEvent(GameEvent.TrapTrigger(d.kind.name))
           if (d.kind == PlatformKind.FAKE_GROUND) {
-            spawnCallout(d.x + d.w / 2f, d.y - 14f, "WHOOPS!", world.palette.danger)
+            spawnCallout(d.x + d.w * 0.5f, d.y - 14f, "WHOOPS!", world.palette.danger)
           }
         }
       }
@@ -484,8 +486,9 @@ class GameEngine(private val onEvent: (GameEvent) -> Unit) {
           }
         }
         PlatformKind.INVISIBLE -> {
-          val dist = hypot(px - (p.x + p.w / 2f), py - (p.y + p.h / 2f))
-          val targetAlpha = if (p.alpha > 0.7f) 0.75f else if (dist < 78f) 0.34f else 0.05f
+          val dx = px - (p.x + p.w * 0.5f)
+          val dy = py - (p.y + p.h * 0.5f)
+          val targetAlpha = if (p.alpha > 0.7f) 0.75f else if (dx * dx + dy * dy < 6084f) 0.34f else 0.05f
           p.alpha += (targetAlpha - p.alpha) * min(1f, dt * 6f)
         }
         PlatformKind.MEMORY_TILE -> {
@@ -540,8 +543,9 @@ class GameEngine(private val onEvent: (GameEvent) -> Unit) {
     for (s in spikes) {
       val d = s.def
       if (d.invisibleUntilNear) {
-        val dist = hypot(px - (s.x + d.w / 2f), py - (s.y + d.h / 2f))
-        val target = if (dist < 110f) 1f else 0.08f
+        val dx = px - (s.x + d.w * 0.5f)
+        val dy = py - (s.y + d.h * 0.5f)
+        val target = if (dx * dx + dy * dy < 12100f) 1f else 0.08f
         s.alpha += (target - s.alpha) * min(1f, dt * 8f)
       }
 
@@ -567,14 +571,14 @@ class GameEngine(private val onEvent: (GameEvent) -> Unit) {
             s.active = true
             s.alpha = 1f
             triggerShake(0.12f, 4f)
-            spawnDustBurst(s.x + d.w / 2f, s.y + d.h / 2f, 7, world.palette.danger)
+            spawnDustBurst(s.x + d.w * 0.5f, s.y + d.h * 0.5f, 6, world.palette.danger)
             if (d.kind == TrapKind.POP_SPIKE) {
-              spawnCallout(s.x + d.w / 2f, s.y - 16f, "SURPRISE!", world.palette.danger)
+              spawnCallout(s.x + d.w * 0.5f, s.y - 16f, "SURPRISE!", world.palette.danger)
             }
           }
           s.progress = min(1f, s.progress + dt * 7f)
           if (d.moveDx != 0f || d.moveDy != 0f) {
-            val dist = hypot(d.moveDx, d.moveDy)
+            val dist = sqrt(d.moveDx * d.moveDx + d.moveDy * d.moveDy)
             val travelTime = max(0.1f, dist / max(60f, d.speed))
             val frac = min(1f, (s.timer - delay) / travelTime)
             s.x = d.x + d.moveDx * frac
@@ -698,16 +702,17 @@ class GameEngine(private val onEvent: (GameEvent) -> Unit) {
 
       // Fake runaway door dashes away right before you touch it!
       if (d.kind == DoorKind.FAKE_RUNAWAY && door.runMovesLeft > 0) {
-        val dist = hypot((player.x + player.w / 2f) - (door.x + d.w / 2f), (player.y + player.h / 2f) - (door.y + d.h / 2f))
-        if (dist < 105f) {
+        val dx = (player.x + player.w * 0.5f) - (door.x + d.w * 0.5f)
+        val dy = (player.y + player.h * 0.5f) - (door.y + d.h * 0.5f)
+        if (dx * dx + dy * dy < 11025f) {
           door.runMovesLeft--
           door.laughTimer = 0.8f
           val tx = if (door.runMovesLeft == 1) (d.runawayTargetX ?: (d.x - 240f).coerceAtLeast(180f)) else d.x
           val ty = if (door.runMovesLeft == 1) (d.runawayTargetY ?: d.y) else d.y
-          spawnDustBurst(door.x + d.w / 2f, door.y + d.h / 2f, 12, world.palette.accent)
+          spawnDustBurst(door.x + d.w * 0.5f, door.y + d.h * 0.5f, 10, world.palette.accent)
           door.x = tx
           door.y = ty
-          spawnCallout(door.x + d.w / 2f, door.y - 18f, "TOO SLOW!", world.palette.danger)
+          spawnCallout(door.x + d.w * 0.5f, door.y - 18f, "TOO SLOW!", world.palette.danger)
           onEvent(GameEvent.FakeDoor)
         }
       }
@@ -792,25 +797,43 @@ class GameEngine(private val onEvent: (GameEvent) -> Unit) {
       BossKind.THE_FLOOR -> {
         if (bossEventTimer > 1.35f) {
           bossEventTimer = 0f
-          val candidates = platforms.filter { it.def.kind == PlatformKind.FAKE_GROUND && !it.triggered }
-          candidates.randomOrNull()?.let {
-            it.triggered = true
-            it.timer = 0f
-            spawnCallout(it.x + it.w / 2f, it.y - 16f, "BOOP!", world.palette.danger)
-            onEvent(GameEvent.TrapTrigger("FLOOR!"))
+          var count = 0
+          for (i in 0 until platforms.size) {
+            val p = platforms[i]
+            if (p.def.kind == PlatformKind.FAKE_GROUND && !p.triggered) count++
+          }
+          if (count > 0) {
+            var pick = Random.nextInt(count)
+            for (i in 0 until platforms.size) {
+              val p = platforms[i]
+              if (p.def.kind == PlatformKind.FAKE_GROUND && !p.triggered) {
+                if (pick == 0) {
+                  p.triggered = true
+                  p.timer = 0f
+                  spawnCallout(p.x + p.w * 0.5f, p.y - 16f, "BOOP!", world.palette.danger)
+                  onEvent(GameEvent.TrapTrigger("FLOOR!"))
+                  break
+                }
+                pick--
+              }
+            }
           }
         }
       }
       BossKind.THE_DOOR -> {
         if (bossEventTimer > 1.9f) {
           bossEventTimer = 0f
-          doors.firstOrNull { it.def.kind == DoorKind.FAKE_RUNAWAY }?.let { d ->
-            val spots = listOf(Pair(150f, 374f), Pair(470f, 270f), Pair(820f, 374f), Pair(720f, 190f))
-            val next = spots.random()
-            if (d.runMovesLeft > 0) {
-              d.x = next.first
-              d.y = next.second
+          for (i in 0 until doors.size) {
+            val d = doors[i]
+            if (d.def.kind == DoorKind.FAKE_RUNAWAY && d.runMovesLeft > 0) {
+              when (Random.nextInt(4)) {
+                0 -> { d.x = 150f; d.y = 374f }
+                1 -> { d.x = 470f; d.y = 270f }
+                2 -> { d.x = 820f; d.y = 374f }
+                else -> { d.x = 720f; d.y = 190f }
+              }
               spawnDustBurst(d.x + 22f, d.y + 33f, 8, world.palette.accent)
+              break
             }
           }
         }
@@ -858,10 +881,30 @@ class GameEngine(private val onEvent: (GameEvent) -> Unit) {
       player.isBlinking = !player.isBlinking
       player.blinkTimer = if (player.isBlinking) 0.12f else Random.nextFloat() * 2.2f + 1.4f
     }
-    val px = player.x + player.w / 2f
-    val py = player.y + player.h / 2f
-    player.isPanicking = spikes.any { it.active && hypot(px - (it.x + it.def.w / 2f), py - (it.y + it.def.h / 2f)) < 75f } ||
-      platforms.any { it.triggered && it.def.kind == PlatformKind.FAKE_GROUND && abs(px - (it.x + it.w / 2f)) < it.w * 0.6f }
+    val px = player.x + player.w * 0.5f
+    val py = player.y + player.h * 0.5f
+    var panic = false
+    for (i in 0 until spikes.size) {
+      val s = spikes[i]
+      if (s.active) {
+        val dx = px - (s.x + s.def.w * 0.5f)
+        val dy = py - (s.y + s.def.h * 0.5f)
+        if (dx * dx + dy * dy < 5625f) {
+          panic = true
+          break
+        }
+      }
+    }
+    if (!panic) {
+      for (i in 0 until platforms.size) {
+        val p = platforms[i]
+        if (p.triggered && p.def.kind == PlatformKind.FAKE_GROUND && abs(px - (p.x + p.w * 0.5f)) < p.w * 0.6f) {
+          panic = true
+          break
+        }
+      }
+    }
+    player.isPanicking = panic
   }
 
   private fun killPlayer(cause: String, style: DeathAnimStyle) {
@@ -874,8 +917,8 @@ class GameEngine(private val onEvent: (GameEvent) -> Unit) {
     flashColor = world.palette.danger
     flashAlpha = 0.55f
     if (style == DeathAnimStyle.GLITCH_SHATTER) glitchTimer = 0.5f
-    spawnDustBurst(player.x + player.w / 2f, player.y + player.h / 2f, 22, world.palette.player)
-    spawnDustBurst(player.x + player.w / 2f, player.y + player.h / 2f, 12, world.palette.danger)
+    spawnDustBurst(player.x + player.w * 0.5f, player.y + player.h * 0.5f, 16, world.palette.player)
+    spawnDustBurst(player.x + player.w * 0.5f, player.y + player.h * 0.5f, 10, world.palette.danger)
     onEvent(GameEvent.Died(cause, style))
   }
 
@@ -885,7 +928,8 @@ class GameEngine(private val onEvent: (GameEvent) -> Unit) {
   }
 
   private fun spawnDustBurst(x: Float, y: Float, count: Int, color: Color) {
-    repeat(count) {
+    val allowed = min(count, (48 - particles.size).coerceAtLeast(0))
+    for (i in 0 until allowed) {
       val angle = Random.nextFloat() * (PI.toFloat() * 2f)
       val speed = 65f + Random.nextFloat() * 190f
       particles.add(
@@ -904,35 +948,38 @@ class GameEngine(private val onEvent: (GameEvent) -> Unit) {
   }
 
   private fun spawnCallout(x: Float, y: Float, text: String, color: Color) {
+    if (callouts.size >= 6) callouts.removeAt(0)
     callouts.add(FloatingCallout(x = x.coerceIn(70f, ARENA_WIDTH - 70f), y = y.coerceIn(36f, ARENA_HEIGHT - 36f), text = text, color = color))
   }
 
   private fun updateParticles(dt: Float) {
-    val iter = particles.iterator()
-    while (iter.hasNext()) {
-      val p = iter.next()
+    var i = particles.size - 1
+    while (i >= 0) {
+      val p = particles[i]
       p.life -= dt
       if (p.life <= 0f) {
-        iter.remove()
+        particles.removeAt(i)
       } else {
         p.vy += p.gravity * dt
         p.x += p.vx * dt
         p.y += p.vy * dt
       }
+      i--
     }
   }
 
   private fun updateCallouts(dt: Float) {
-    val iter = callouts.iterator()
-    while (iter.hasNext()) {
-      val c = iter.next()
+    var i = callouts.size - 1
+    while (i >= 0) {
+      val c = callouts[i]
       c.life -= dt
       if (c.life <= 0f) {
-        iter.remove()
+        callouts.removeAt(i)
       } else {
         c.y += c.vy * dt
         c.vy *= 0.94f
       }
+      i--
     }
   }
 
