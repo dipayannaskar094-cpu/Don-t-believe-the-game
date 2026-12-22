@@ -190,7 +190,7 @@ fun LevelSelectScreen(
     )
 
     LazyVerticalGrid(
-      columns = GridCells.Fixed(2),
+      columns = GridCells.Adaptive(minSize = 152.dp),
       modifier = Modifier.fillMaxSize(),
       contentPadding = PaddingValues(16.dp),
       horizontalArrangement = Arrangement.spacedBy(12.dp),

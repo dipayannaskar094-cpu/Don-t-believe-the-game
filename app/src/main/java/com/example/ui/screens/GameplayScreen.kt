@@ -28,8 +28,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -177,7 +179,7 @@ fun GameplayScreen(
     val padSize = if (uiState.saveData.settings.largeControls) 82.dp else 72.dp
 
     if (isLandscape) {
-      // Full-bleed landscape arena with translucent bottom-corner touch pads
+      // Full-bleed horizontal gaming layout (FFM / CODM ergonomics!)
       Box(modifier = Modifier.fillMaxSize()) {
         GameCanvas(
           engine = viewModel.engine,
@@ -194,16 +196,22 @@ fun GameplayScreen(
           bossProgress = if (level.bossSurvivalSec > 0f) uiState.bossProgress else null,
           onRestart = { viewModel.restartLevel() },
           onPause = { viewModel.togglePause() },
-          modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 8.dp, vertical = 6.dp),
+          modifier = Modifier
+            .align(Alignment.TopCenter)
+            .widthIn(max = 680.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         )
         TouchControlsRow(
-          padSize = padSize,
+          padSize = padSize + 4.dp,
           accent = world.palette.accent,
           onLeft = viewModel::setLeft,
           onRight = viewModel::setRight,
           onJump = viewModel::setJump,
-          alpha = 0.72f,
-          modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+          alpha = 0.62f,
+          modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 18.dp),
         )
       }
     } else {
@@ -518,7 +526,9 @@ private fun DeathTrollOverlay(
         modifier = Modifier.widthIn(max = 380.dp),
       ) {
         Column(
-          modifier = Modifier.padding(22.dp),
+          modifier = Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
           horizontalAlignment = Alignment.CenterHorizontally,
         ) {
           Box(
@@ -583,7 +593,12 @@ private fun PauseOverlay(
     contentAlignment = Alignment.Center,
   ) {
     ArcadeCard(modifier = Modifier.widthIn(max = 360.dp)) {
-      Column(modifier = Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+      Column(
+        modifier = Modifier
+          .verticalScroll(rememberScrollState())
+          .padding(18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
         Text("PAUSED", style = MaterialTheme.typography.displayMedium, color = AmberPop)
         Spacer(Modifier.height(10.dp))
         Row(
@@ -635,14 +650,17 @@ private fun VictoryOverlay(
       borderColor = if (isBoss) GoldCrown else MintSafe,
       modifier = Modifier.widthIn(max = 400.dp),
     ) {
-      Column(horizontalAlignment = Alignment.CenterHorizontally) {
+      Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
         Image(
           painter = painterResource(R.drawable.img_victory_banner),
           contentDescription = stringResource(R.string.desc_victory_banner),
           contentScale = ContentScale.Crop,
-          modifier = Modifier.fillMaxWidth().height(150.dp),
+          modifier = Modifier.fillMaxWidth().height(104.dp),
         )
-        Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
           Text(
             text = when {
               levelNumber == 100 -> "YOU BEAT THE GAME!"
