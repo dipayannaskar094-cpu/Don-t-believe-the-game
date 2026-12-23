@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Don't Trust The Game</title>
+    <link rel="icon" type="image/jpeg" href="assets/images/ic_troll_icon_src.jpg" />
+    <link rel="stylesheet" href="css/style.css" />
+    <!-- Official Poki SDK v2 -->
+    <script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
+  </head>
+  <body>
+    <div id="viewport-shell">
+      <!-- Phaser 3 Render Canvas -->
+      <div id="game-container" aria-label="Don't Trust The Game Arena"></div>
+
+      <!-- Gameplay HUD -->
+      <div id="hud-layer" class="hidden">
+        <div class="hud-bar">
+          <div class="hud-chip">
+            <span id="hud-world-dot" class="world-dot"></span>
+            <span id="hud-level">LVL 1</span>
+            <span id="hud-title" class="hud-title-text">Easy Start</span>
+          </div>
+          <div class="hud-right">
+            <div class="hud-chip hud-coins" id="hud-coins" title="Hint Coins">🪙 10</div>
+            <button id="btn-hud-hint" class="btn btn-small btn-hint" type="button" title="Hint (H)">
+              ? HINT
+            </button>
+            <div class="hud-chip" id="hud-deaths">☠ 0</div>
+            <button id="btn-hud-customize" class="btn btn-small" type="button" title="Customize Buttons">
+              ⚙
+            </button>
+            <button id="btn-hud-restart" class="btn btn-small" type="button" title="Restart Level (R)">
+              ↻
+            </button>
+            <button id="btn-hud-pause" class="btn btn-small" type="button" title="Pause (P / Esc)">
+              ❚❚
+            </button>
+          </div>
+        </div>
+        <div id="hud-boss-wrap" class="hud-boss-wrap hidden">
+          <div id="hud-boss-name" class="hud-boss-name">BOSS</div>
+          <div class="hud-boss-track">
+            <div id="hud-boss-fill" class="hud-boss-fill"></div>
+          </div>
+        </div>
+        <div id="hud-inverted" class="hud-inverted hidden">⚠ CONTROLS FLIPPED!</div>
+      </div>
+
+      <!-- Responsive Multi-Touch Controls (Freely Customizable) -->
+      <div id="touch-controls" class="hidden" aria-label="Touch Controls">
+        <button id="touch-left" class="touch-btn custom-ctrl" type="button" data-ctrl="left" aria-label="Move Left">◀</button>
+        <button id="touch-right" class="touch-btn custom-ctrl" type="button" data-ctrl="right" aria-label="Move Right">▶</button>
+        <button id="touch-jump" class="touch-btn jump custom-ctrl" type="button" data-ctrl="jump" aria-label="Jump">JUMP</button>
+      </div>
+
+      <!-- Main Menu -->
+      <section id="screen-menu" class="screen menu-screen">
+        <div class="menu-layout">
+          <div class="menu-brand-card">
+            <div class="menu-logo-row">
+              <img src="assets/images/ic_troll_icon_src.jpg" alt="Game Mascot" class="menu-icon" />
+              <div>
+                <div class="title-kicker">100 LEVELS · 10 WORLDS · 10 BOSSES</div>
+                <h1 class="game-title">DON'T TRUST<br />THE GAME</h1>
+              </div>
+            </div>
+            <p class="game-subtitle">
+              Fake floors. Shy doors. Lying checkpoints. Your own clone hunting you down. Every trap is laughing. Can you beat all 100 levels?
+            </p>
+            <div class="menu-stats">
+              <div class="stat-pill">
+                <span id="menu-stat-levels" class="stat-val">0/100</span>
+                <span class="stat-lbl">Cleared</span>
+              </div>
+              <div class="stat-pill">
+                <span id="menu-stat-deaths" class="stat-val">0</span>
+                <span class="stat-lbl">Deaths</span>
+              </div>
+              <div class="stat-pill">
+                <span id="menu-stat-bosses" class="stat-val">0/10</span>
+                <span class="stat-lbl">Bosses</span>
+              </div>
+              <div class="stat-pill">
+                <span id="menu-stat-roasts" class="stat-val">0/28</span>
+                <span class="stat-lbl">Roasts</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="btn-menu-continue" class="btn btn-primary" type="button">PLAY NOW</button>
+            <button id="btn-menu-worlds" class="btn" type="button">10 WORLDS &amp; LEVELS</button>
+            <div class="menu-row">
+              <button id="btn-menu-trolllog" class="btn btn-purple" type="button">TROLL LOG</button>
+              <button id="btn-menu-customize" class="btn btn-hint" type="button">CUSTOMIZE</button>
+            </div>
+            <div class="menu-row">
+              <button id="btn-menu-settings" class="btn" type="button">SETTINGS</button>
+              <button id="btn-menu-credits" class="btn" type="button">CREDITS</button>
+            </div>
+            <div class="key-hint">Desktop: Arrows / WASD · Space Jump · H Hint · R Restart · P Pause · Enter Retry</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- World Select -->
+      <section id="screen-worlds" class="screen hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">SELECT WORLD</h2>
+              <p class="panel-sub">10 Worlds · 10 Levels each · 10 Boss Fights</p>
+            </div>
+            <button id="btn-worlds-back" class="btn btn-small" type="button">◀ BACK</button>
+          </div>
+          <div id="worlds-grid" class="worlds-grid scroll-area"></div>
+        </div>
+      </section>
+
+      <!-- Level Select -->
+      <section id="screen-levels" class="screen hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 id="levels-world-title" class="panel-title">World 1</h2>
+              <p id="levels-world-sub" class="panel-sub"></p>
+            </div>
+            <button id="btn-levels-back" class="btn btn-small" type="button">◀ WORLDS</button>
+          </div>
+          <div id="levels-grid" class="levels-grid scroll-area"></div>
+        </div>
+      </section>
+
+      <!-- Troll Log -->
+      <section id="screen-troll-log" class="screen hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">TROLL LOG</h2>
+              <p id="troll-log-count" class="panel-sub"></p>
+            </div>
+            <button id="btn-trolllog-back" class="btn btn-small" type="button">◀ MENU</button>
+          </div>
+          <div id="troll-log-list" class="troll-list scroll-area"></div>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section id="screen-settings" class="screen hidden">
+        <div class="panel panel-narrow">
+          <div class="panel-header">
+            <h2 class="panel-title">SETTINGS</h2>
+            <button id="btn-settings-back" class="btn btn-small" type="button">◀ MENU</button>
+          </div>
+          <div class="settings-list scroll-area">
+            <button id="btn-settings-customize-controls" class="btn btn-hint" type="button">⚙ CUSTOMIZE BUTTONS (DRAG / HIDE)</button>
+            <label class="setting-row">
+              <span>Sound Effects (SFX)</span>
+              <input id="set-sfx" type="checkbox" />
+            </label>
+            <label class="setting-row">
+              <span>Background Chiptune Music</span>
+              <input id="set-music" type="checkbox" />
+            </label>
+            <label class="setting-row">
+              <span>Haptic Vibration (Supported Devices)</span>
+              <input id="set-haptics" type="checkbox" />
+            </label>
+            <label class="setting-row">
+              <span>Adaptive Troll AI</span>
+              <input id="set-adaptive" type="checkbox" />
+            </label>
+            <label class="setting-row">
+              <span>Large Touch Controls</span>
+              <input id="set-large-controls" type="checkbox" />
+            </label>
+            <label class="setting-row">
+              <span>Unlock All 100 Levels</span>
+              <input id="set-unlock-all" type="checkbox" />
+            </label>
+            <button id="btn-settings-reset" class="btn btn-danger" type="button">RESET ALL PROGRESS</button>
+            <div id="settings-reset-confirm" class="reset-box hidden">
+              <div style="font-size:12px;">Reset every cleared level, death count, and roast?</div>
+              <div class="menu-row">
+                <button id="btn-reset-cancel" class="btn btn-small" type="button">CANCEL</button>
+                <button id="btn-reset-confirm" class="btn btn-small btn-danger" type="button">YES, RESET</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Credits -->
+      <section id="screen-credits" class="screen hidden">
+        <div class="panel panel-narrow">
+          <div class="panel-header">
+            <h2 class="panel-title">CREDITS</h2>
+            <button id="btn-credits-back" class="btn btn-small" type="button">◀ MENU</button>
+          </div>
+          <div class="scroll-area" style="text-align:center; line-height:1.6; font-size:13px; color:#d8cee6;">
+            <p><strong style="color:#ffc048;">DON'T TRUST THE GAME</strong><br />HTML5 / Poki Edition</p>
+            <p>100 Levels · 10 Worlds · 10 Boss Encounters<br />Built with Phaser 3, HTML5, CSS3 &amp; Web Audio API</p>
+            <p>Fonts: Silkscreen &amp; Space Grotesk</p>
+            <p style="color:#ff5e57;">Disclaimer: No cubes were permanently harmed.<br />Some egos, however, were slightly bonked.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Death Troll Overlay -->
+      <div id="overlay-death" class="overlay hidden">
+        <div class="modal-card">
+          <span id="death-tag" class="modal-badge">OOF</span>
+          <h3 id="death-text" class="modal-title">Oops!</h3>
+          <p id="death-cause" class="modal-sub"></p>
+          <p id="death-run-count" class="panel-sub"></p>
+          <div id="death-achievement" class="ach-banner hidden">
+            <div class="ach-kicker">🏆 ACHIEVEMENT UNLOCKED</div>
+            <div id="death-ach-title" class="ach-title">PLAY LUDO!</div>
+            <div id="death-ach-sub" class="ach-sub"></div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-death-retry" class="btn btn-primary" type="button">RETRY (ENTER)</button>
+            <button id="btn-death-hint" class="btn btn-hint" type="button">? GET HINT (1 COIN)</button>
+            <button id="btn-death-skip" class="btn btn-purple" type="button">WATCH AD TO SKIP LEVEL</button>
+            <button id="btn-death-menu" class="btn" type="button">MAIN MENU</button>
+          </div>
+          <div id="death-ad-note" class="ad-note hidden"></div>
+        </div>
+      </div>
+
+      <!-- Hint Overlay -->
+      <div id="overlay-hint" class="overlay hidden">
+        <div class="modal-card">
+          <span id="hint-coin-badge" class="modal-badge hint-badge">🪙 10 COINS</span>
+          <h3 id="hint-heading" class="modal-title">LEVEL 1 HINT</h3>
+          <div id="hint-locked-box" class="hint-box">
+            <p class="modal-sub" style="margin-bottom:0;">
+              Need a hand? Spend <strong>1 coin</strong> to reveal the secret trick for this level. Re-reading unlocked hints is free!
+            </p>
+          </div>
+          <div id="hint-unlocked-box" class="hint-box hint-revealed hidden">
+            <p id="hint-text" class="hint-text"></p>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-hint-unlock" class="btn btn-primary" type="button">UNLOCK HINT (-1 COIN)</button>
+            <button id="btn-hint-ad" class="btn btn-purple" type="button">WATCH AD (+5 COINS)</button>
+            <button id="btn-hint-close" class="btn btn-mint" type="button">BACK TO GAME</button>
+          </div>
+          <div id="hint-ad-note" class="ad-note hidden"></div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="overlay-pause" class="overlay hidden">
+        <div class="modal-card">
+          <h3 class="modal-title">PAUSED</h3>
+          <p id="pause-level" class="modal-sub"></p>
+          <div class="ai-box">
+            <div>
+              <span>HABIT</span>
+              <span id="pause-habit" class="ai-val">Analyzing...</span>
+            </div>
+            <div>
+              <span>GAME IQ</span>
+              <span id="pause-iq" class="ai-val">15%</span>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-pause-resume" class="btn btn-mint" type="button">RESUME</button>
+            <button id="btn-pause-customize-controls" class="btn btn-purple" type="button">CUSTOMIZE BUTTONS</button>
+            <button id="btn-pause-restart" class="btn" type="button">RESTART LEVEL</button>
+            <button id="btn-pause-levels" class="btn" type="button">LEVEL SELECT</button>
+            <button id="btn-pause-menu" class="btn btn-danger" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Button Layout Customizer Overlay -->
+      <div id="overlay-controls-editor" class="overlay editor-overlay hidden">
+        <div id="editor-drag-stage" class="editor-stage" aria-label="Drag buttons to reposition">
+          <button id="edit-btn-left" class="touch-btn custom-ctrl editor-ctrl" type="button" data-ctrl="left">◀</button>
+          <button id="edit-btn-right" class="touch-btn custom-ctrl editor-ctrl" type="button" data-ctrl="right">▶</button>
+          <button id="edit-btn-jump" class="touch-btn jump custom-ctrl editor-ctrl" type="button" data-ctrl="jump">JUMP</button>
+        </div>
+        <div class="modal-card editor-panel">
+          <h3 class="modal-title" style="margin-bottom:4px;">CUSTOMIZE BUTTONS</h3>
+          <p id="editor-mode-hint" class="panel-sub" style="margin-bottom:8px;">Drag ◀, ▶, or JUMP anywhere on screen</p>
+          <div class="mode-row">
+            <button id="btn-mode-visible" class="btn btn-small" type="button">VISIBLE</button>
+            <button id="btn-mode-invisible" class="btn btn-small" type="button">INVISIBLE (TOUCH)</button>
+            <button id="btn-mode-hidden" class="btn btn-small" type="button">OFF (HIDE)</button>
+          </div>
+          <div class="slider-group">
+            <label class="slider-row">
+              <span>Opacity: <strong id="lbl-ctrl-opacity">85%</strong></span>
+              <input id="rng-ctrl-opacity" type="range" min="0" max="100" step="5" value="85" />
+            </label>
+            <label class="slider-row">
+              <span>Size: <strong id="lbl-ctrl-scale">100%</strong></span>
+              <input id="rng-ctrl-scale" type="range" min="70" max="150" step="5" value="100" />
+            </label>
+          </div>
+          <div class="menu-row" style="margin-top:10px;">
+            <button id="btn-ctrl-reset" class="btn btn-small" type="button">RESET DEFAULT</button>
+            <button id="btn-ctrl-done" class="btn btn-small btn-mint" type="button">SAVE &amp; DONE</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Victory / Boss Victory Overlay -->
+      <div id="overlay-victory" class="overlay hidden">
+        <div class="modal-card">
+          <img src="assets/images/img_victory_banner.jpg" alt="Victory Banner" class="victory-banner" />
+          <h3 id="victory-heading" class="modal-title">LEVEL CLEARED!</h3>
+          <p id="victory-sub" class="modal-sub"></p>
+          <p id="victory-stats" class="panel-sub"></p>
+          <div class="modal-actions">
+            <button id="btn-victory-next" class="btn btn-mint" type="button">NEXT LEVEL</button>
+            <button id="btn-victory-replay" class="btn" type="button">REPLAY</button>
+            <button id="btn-victory-menu" class="btn" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Self-contained Phaser 3 Engine -->
+    <script src="vendor/phaser.min.js"></script>
+
+    <!-- Game Modules -->
+    <script src="src/poki.js"></script>
+    <script src="src/data/worlds.js"></script>
+    <script src="src/data/levelsWorld1And2.js"></script>
+    <script src="src/data/levelRegistry.js"></script>
+    <script src="src/data/hints.js"></script>
+    <script src="src/data/trollSystem.js"></script>
+    <script src="src/audio.js"></script>
+    <script src="src/save.js"></script>
+    <script src="src/simulation.js"></script>
+    <script src="src/gameScene.js"></script>
+    <script src="src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,246 @@
+(function (root) {
+  'use strict';
+
+  const ARENA_WIDTH = 1000;
+  const ARENA_HEIGHT = 540;
+  const PLAYER_WIDTH = 28;
+  const PLAYER_HEIGHT = 32;
+
+  const LevelWorlds = {
+    all: [
+      {
+        id: 1,
+        name: 'The Beginning Is a Lie',
+        subtitle: 'Fake floors, vanishing ledges, cheeky spikes',
+        bossName: 'THE FLOOR',
+        bossKind: 'THE_FLOOR',
+        startLevel: 1,
+        endLevel: 10,
+        palette: {
+          bgTop: '#1F1A2B',
+          bgBottom: '#120F1A',
+          grid: '#2D2540',
+          platformFill: '#362E4A',
+          platformTop: '#FF9F43',
+          platformEdge: '#1A1526',
+          accent: '#FF9F43',
+          danger: '#FF5E57',
+          player: '#FFC048',
+          doorGlow: '#1DD1A1',
+        },
+      },
+      {
+        id: 2,
+        name: 'Trust Nothing',
+        subtitle: 'Runaway doors & deceptive exits',
+        bossName: 'THE DOOR',
+        bossKind: 'THE_DOOR',
+        startLevel: 11,
+        endLevel: 20,
+        palette: {
+          bgTop: '#2A161D',
+          bgBottom: '#150B10',
+          grid: '#3D202A',
+          platformFill: '#42232D',
+          platformTop: '#FF5E57',
+          platformEdge: '#1F0F15',
+          accent: '#FF5E57',
+          danger: '#FFC048',
+          player: '#FFF0EE',
+          doorGlow: '#1DD1A1',
+        },
+      },
+      {
+        id: 3,
+        name: 'The Invisible World',
+        subtitle: 'Hidden paths & stealthy surprises',
+        bossName: 'THE INVISIBLE KING',
+        bossKind: 'THE_INVISIBLE_KING',
+        startLevel: 21,
+        endLevel: 30,
+        palette: {
+          bgTop: '#10202C',
+          bgBottom: '#0A131C',
+          grid: '#1B3345',
+          platformFill: '#1E374A',
+          platformTop: '#00D2D3',
+          platformEdge: '#0C1721',
+          accent: '#00D2D3',
+          danger: '#FF6B6B',
+          player: '#FFE66D',
+          doorGlow: '#48DBFB',
+        },
+      },
+      {
+        id: 4,
+        name: 'Gravity Is Broken',
+        subtitle: 'Up is down, floor is ceiling',
+        bossName: 'GRAVITY MASTER',
+        bossKind: 'GRAVITY_MASTER',
+        startLevel: 31,
+        endLevel: 40,
+        palette: {
+          bgTop: '#201334',
+          bgBottom: '#110A1E',
+          grid: '#331F52',
+          platformFill: '#372159',
+          platformTop: '#A55EEA',
+          platformEdge: '#160D24',
+          accent: '#A55EEA',
+          danger: '#FF6B81',
+          player: '#FECA57',
+          doorGlow: '#1DD1A1',
+        },
+      },
+      {
+        id: 5,
+        name: 'The Memory Maze',
+        subtitle: 'Look fast before the path forgets itself',
+        bossName: 'THE MEMORY',
+        bossKind: 'THE_MEMORY',
+        startLevel: 41,
+        endLevel: 50,
+        palette: {
+          bgTop: '#10241F',
+          bgBottom: '#0A1714',
+          grid: '#1C3B33',
+          platformFill: '#1E3F36',
+          platformTop: '#1DD1A1',
+          platformEdge: '#0B1C18',
+          accent: '#1DD1A1',
+          danger: '#FF7675',
+          player: '#FFEA70',
+          doorGlow: '#55EFC4',
+        },
+      },
+      {
+        id: 6,
+        name: 'Checkpoint Nightmare',
+        subtitle: 'Flags lie. Safe zones bite.',
+        bossName: 'THE CHECKPOINT',
+        bossKind: 'THE_CHECKPOINT',
+        startLevel: 51,
+        endLevel: 60,
+        palette: {
+          bgTop: '#261F10',
+          bgBottom: '#141008',
+          grid: '#3D3219',
+          platformFill: '#42361B',
+          platformTop: '#FECA57',
+          platformEdge: '#1B1509',
+          accent: '#FECA57',
+          danger: '#FF5252',
+          player: '#48DBFB',
+          doorGlow: '#1DD1A1',
+        },
+      },
+      {
+        id: 7,
+        name: 'Your Clone Is Your Enemy',
+        subtitle: 'Your past self wants you gone',
+        bossName: 'THE CLONE',
+        bossKind: 'THE_CLONE',
+        startLevel: 61,
+        endLevel: 70,
+        palette: {
+          bgTop: '#291321',
+          bgBottom: '#140911',
+          grid: '#421E35',
+          platformFill: '#472039',
+          platformTop: '#FF6B9D',
+          platformEdge: '#1C0C16',
+          accent: '#FF6B9D',
+          danger: '#FF3F34',
+          player: '#FFF07C',
+          doorGlow: '#00D2D3',
+        },
+      },
+      {
+        id: 8,
+        name: 'The World Is Alive',
+        subtitle: 'Closing walls & tilting geometry',
+        bossName: 'THE WORLD',
+        bossKind: 'THE_WORLD',
+        startLevel: 71,
+        endLevel: 80,
+        palette: {
+          bgTop: '#182412',
+          bgBottom: '#0D140A',
+          grid: '#283D1E',
+          platformFill: '#2C4221',
+          platformTop: '#9CE848',
+          platformEdge: '#111A0D',
+          accent: '#9CE848',
+          danger: '#FF5E57',
+          player: '#FFE66D',
+          doorGlow: '#1DD1A1',
+        },
+      },
+      {
+        id: 9,
+        name: 'Ultimate Troll',
+        subtitle: 'Every dirty trick combined',
+        bossName: 'THE TROLL MASTER',
+        bossKind: 'THE_TROLL_MASTER',
+        startLevel: 81,
+        endLevel: 90,
+        palette: {
+          bgTop: '#291712',
+          bgBottom: '#140B09',
+          grid: '#45261D',
+          platformFill: '#4A291F',
+          platformTop: '#FF7F50',
+          platformEdge: '#1C0E0A',
+          accent: '#FF7F50',
+          danger: '#FF3838',
+          player: '#7BED9F',
+          doorGlow: '#FECA57',
+        },
+      },
+      {
+        id: 10,
+        name: 'The Game Controls You',
+        subtitle: 'Flipped controls & the final glitch',
+        bossName: 'THE GAME ITSELF',
+        bossKind: 'THE_GAME_ITSELF',
+        startLevel: 91,
+        endLevel: 100,
+        palette: {
+          bgTop: '#131118',
+          bgBottom: '#09080D',
+          grid: '#2B2436',
+          platformFill: '#2D2738',
+          platformTop: '#FFF5E4',
+          platformEdge: '#0C0A10',
+          accent: '#FECA57',
+          danger: '#FF3F34',
+          player: '#FF9F43',
+          doorGlow: '#FF6B9D',
+        },
+      },
+    ],
+
+    forId(worldId) {
+      return this.all.find((w) => w.id === worldId) || this.all[0];
+    },
+
+    forLevel(levelNumber) {
+      const safe = Math.max(1, Math.min(100, Math.floor(levelNumber)));
+      return this.forId(Math.floor((safe - 1) / 10) + 1);
+    },
+  };
+
+  const exported = {
+    ARENA_WIDTH,
+    ARENA_HEIGHT,
+    PLAYER_WIDTH,
+    PLAYER_HEIGHT,
+    LevelWorlds,
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = exported;
+  }
+  root.DTTG = root.DTTG || {};
+  Object.assign(root.DTTG, exported);
+})(typeof window !== 'undefined' ? window : globalThis);
